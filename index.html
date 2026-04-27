@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>今日吃什麼？</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Noto+Sans+TC:wght@700;900&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --font:'Nunito','Noto Sans TC',sans-serif;
+  --nav-h:72px;
+  --header-h:60px;
+}
+html,body,#root{ height:100%; height:100dvh; }
+body{
+  font-family:var(--font);
+  overflow:hidden;
+  user-select:none;
+  -webkit-user-select:none;
+  background:#fff8f0;
+}
+
+/* ===== APP SHELL ===== */
+.app{
+  max-width:440px;
+  margin:0 auto;
+  height:100dvh;
+  display:flex;
+  flex-direction:column;
+  position:relative;
+  overflow:hidden;
+}
+
+/* ===== HEADER ===== */
+.header{
+  height:var(--header-h);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 18px;
+  background:rgba(255,255,255,.85);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid rgba(0,0,0,.06);
+  flex-shrink:0;
+  position:relative;
+  z-index:10;
+}
+.header-title{
+  font-size:20px;
+  font-weight:900;
+  background:linear-gradient(135deg,#ff8c42,#ff4fa3);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.header-right{ display:flex; align-items:center; gap:8px; }
+.sound-btn{
+  background:rgba(0,0,0,.05);
+  border:none;
+  border-radius:20px;
+  padding:6px 10px;
+  font-size:12px;
+  font-weight:800;
+  color:#888;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  gap:3px;
+  font-family:var(--font);
+}
+.reset-btn{
+  background:rgba(0,0,0,.05);
+  border:none;
+  border-radius:20px;
+  padding:6px 10px;
+  font-size:11px;
+  font-weight:800;
+  color:#aaa;
+  cursor:pointer;
+  font-family:var(--font);
+}
+
+/* ===== PAGE AREA ===== */
+.page-area{
+  flex:1;
+  overflow:hidden;
+  position:relative;
+}
+.page{
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:clamp(12px,3vw,24px) clamp(16px,5vw,28px) clamp(8px,2vw,12px);
+  opacity:0;
+  transform:scale(.96);
+  pointer-events:none;
+  transition:opacity .22s ease, transform .22s ease;
+}
+.page.active{
+  opacity:1;
+  transform:scale(1);
+  pointer-events:all;
+}
+
+/* ===== PAGE BG ===== */
+.page-bg{
+  position:absolute;
+  inset:0;
+  z-index:0;
+}
+.page-bg::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:inherit;
+  filter:brightness(1.08);
+}
+/* Decorative circles */
+.page-bg .deco1{
+  position:absolute;
+  width:220px; height:220px;
+  border-radius:50%;
+  top:-60px; right:-60px;
+  background:rgba(255,255,255,.18);
+}
+.page-bg .deco2{
+  position:absolute;
+  width:160px; height:160px;
+  border-radius:50%;
+  bottom:-40px; left:-40px;
+  background:rgba(255,255,255,.14);
+}
+.page-bg .deco3{
+  position:absolute;
+  width:80px; height:80px;
+  border-radius:50%;
+  top:40%; left:10%;
+  background:rgba(255,255,255,.1);
+}
+.page-content{
+  position:relative;
+  z-index:1;
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:0;
+}
+
+/* ===== PAGE ELEMENTS ===== */
+.page-category-label{
+  font-size:13px;
+  font-weight:800;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:rgba(255,255,255,.7);
+  margin-bottom:4px;
+}
+.page-title{
+  font-size:clamp(22px,6vw,30px);
+  font-weight:900;
+  color:white;
+  text-shadow:0 2px 12px rgba(0,0,0,.15);
+  margin-bottom:clamp(10px,2.5vw,16px);
+  text-align:center;
+}
+.kirby-wrap{
+  background:white;
+  border-radius:24px;
+  padding:8px;
+  box-shadow:0 8px 28px rgba(0,0,0,.12);
+  margin-bottom:clamp(12px,2.5vw,20px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.result-display{
+  width:100%;
+  background:rgba(255,255,255,.22);
+  backdrop-filter:blur(8px);
+  border-radius:20px;
+  padding:16px 20px;
+  text-align:center;
+  border:2px solid rgba(255,255,255,.3);
+  margin-bottom:16px;
+  min-height:68px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.result-text{
+  font-size:26px;
+  font-weight:900;
+  color:white;
+  text-shadow:0 2px 8px rgba(0,0,0,.2);
+}
+.result-placeholder{
+  font-size:15px;
+  font-weight:800;
+  color:white;
+  text-shadow:0 1px 4px rgba(0,0,0,.15);
+}
+.spin-big-btn{
+  width:100%;
+  padding:clamp(12px,3vw,16px);
+  border-radius:20px;
+  background:white;
+  border:none;
+  font-size:clamp(15px,4vw,18px);
+  font-weight:900;
+  cursor:pointer;
+  font-family:var(--font);
+  box-shadow:0 6px 20px rgba(0,0,0,.15);
+  transition:all .18s;
+  margin-bottom:10px;
+}
+.spin-big-btn:active{ transform:scale(.97); box-shadow:0 2px 8px rgba(0,0,0,.1); }
+.edit-small-btn{
+  background:rgba(255,255,255,.2);
+  border:1.5px solid rgba(255,255,255,.35);
+  border-radius:12px;
+  padding:8px 18px;
+  font-size:13px;
+  font-weight:800;
+  color:white;
+  cursor:pointer;
+  font-family:var(--font);
+  transition:all .15s;
+}
+.edit-small-btn:active{ background:rgba(255,255,255,.3); }
+
+/* ===== BUDGET PAGE SPECIALS ===== */
+.budget-msg-box{
+  width:100%;
+  background:rgba(255,255,255,.22);
+  backdrop-filter:blur(8px);
+  border-radius:20px;
+  padding:16px 20px;
+  border:2px solid rgba(255,255,255,.3);
+  margin-bottom:16px;
+  text-align:center;
+}
+.budget-level{
+  font-size:28px;
+  font-weight:900;
+  color:white;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  margin-bottom:6px;
+}
+.budget-main-msg{
+  font-size:15px;
+  font-weight:800;
+  color:white;
+  margin-bottom:4px;
+}
+.budget-sub-msg{
+  font-size:12px;
+  font-weight:700;
+  color:rgba(255,255,255,.75);
+  line-height:1.5;
+}
+
+/* ===== BOTTOM NAV ===== */
+.bottom-nav{
+  height:var(--nav-h);
+  background:rgba(255,255,255,.92);
+  backdrop-filter:blur(14px);
+  border-top:1px solid rgba(0,0,0,.07);
+  display:flex;
+  align-items:center;
+  overflow-x:auto;
+  scrollbar-width:none;
+  padding:0 6px;
+  flex-shrink:0;
+  position:relative;
+  z-index:10;
+  gap:2px;
+}
+.bottom-nav::-webkit-scrollbar{ display:none; }
+.nav-item{
+  flex-shrink:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:6px 10px;
+  border-radius:16px;
+  cursor:pointer;
+  transition:all .18s;
+  gap:3px;
+  min-width:56px;
+}
+.nav-item.active{
+  background:rgba(0,0,0,.07);
+}
+.nav-icon{
+  font-size:22px;
+  line-height:1;
+  transition:transform .2s;
+}
+.nav-item.active .nav-icon{
+  transform:scale(1.15);
+}
+.nav-label{
+  font-size:10px;
+  font-weight:800;
+  color:#b0a090;
+  white-space:nowrap;
+  transition:color .18s;
+}
+.nav-item.active .nav-label{
+  color:#2d2013;
+}
+
+/* ===== SPIN MODAL ===== */
+.modal-overlay{
+  position:fixed;inset:0;z-index:200;
+  background:rgba(20,10,5,.5);
+  backdrop-filter:blur(12px);
+  display:flex;align-items:center;justify-content:center;
+  animation:fadeIn .2s;
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.spin-modal{
+  background:white;
+  border-radius:32px;
+  width:calc(100% - 40px);
+  max-width:360px;
+  overflow:hidden;
+  box-shadow:0 24px 60px rgba(0,0,0,.25);
+  animation:popIn .3s cubic-bezier(.34,1.56,.64,1);
+  position:relative;
+}
+@keyframes popIn{from{opacity:0;transform:scale(.75) translateY(24px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.spin-modal-top{
+  padding:28px 24px 20px;
+  display:flex;flex-direction:column;align-items:center;
+}
+.spin-modal-title{
+  font-size:15px;font-weight:800;
+  color:#7a6a58;margin-bottom:16px;letter-spacing:.03em;
+}
+.spin-result-box{
+  width:100%;border-radius:18px;
+  padding:18px 16px;text-align:center;
+  min-height:70px;display:flex;align-items:center;justify-content:center;
+  margin-top:14px;transition:background .3s;
+}
+.spin-item{font-size:28px;font-weight:900;}
+.spin-item.spinning{animation:spinFlash .13s infinite;}
+@keyframes spinFlash{0%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.94)}100%{opacity:1;transform:scale(1)}}
+.spin-item.landed{animation:landPop .4s cubic-bezier(.34,1.56,.64,1);}
+@keyframes landPop{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+.spin-modal-btns{
+  display:flex;border-top:1px solid #f0ebe4;
+}
+.spin-btn{
+  flex:1;padding:17px;
+  font-size:15px;font-weight:800;
+  border:none;cursor:pointer;
+  font-family:var(--font);
+  background:white;color:#7a6a58;
+  transition:background .15s;
+}
+.spin-btn:first-child{border-right:1px solid #f0ebe4;}
+.spin-btn:active{background:#f8f4f0;}
+.spin-btn-confirm{color:#ff6b6b;}
+.spin-btn:disabled{opacity:.45;cursor:default;}
+.close-btn{
+  position:absolute;top:14px;right:14px;
+  background:rgba(0,0,0,.06);border:none;border-radius:50%;
+  width:30px;height:30px;display:flex;align-items:center;justify-content:center;
+  font-size:12px;cursor:pointer;color:#888;font-family:var(--font);
+}
+
+/* ===== EDIT MODAL ===== */
+.edit-modal{
+  background:white;border-radius:32px;padding:24px;
+  width:calc(100% - 40px);max-width:400px;max-height:88vh;
+  display:flex;flex-direction:column;
+  box-shadow:0 20px 60px rgba(0,0,0,.2);
+  animation:popIn .3s cubic-bezier(.34,1.56,.64,1);
+}
+.edit-modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.edit-modal-title{font-size:18px;font-weight:900;color:#2d2013;}
+.edit-list{
+  flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;
+  margin-bottom:12px;max-height:320px;
+  scrollbar-width:thin;scrollbar-color:#e8e0d8 transparent;
+}
+.edit-item{
+  display:flex;align-items:center;gap:8px;
+  background:#faf8f5;border-radius:14px;padding:10px 12px;
+  border:1.5px solid #f0ece6;
+}
+.edit-item input{
+  flex:1;border:none;background:transparent;
+  font-size:14px;font-weight:700;font-family:var(--font);
+  color:#2d2013;outline:none;
+}
+.edit-item-del{background:none;border:none;cursor:pointer;font-size:14px;color:#d0b8a8;transition:color .15s;padding:0 2px;}
+.edit-item-del:hover{color:#e05050;}
+.edit-add-row{display:flex;gap:8px;}
+.edit-add-input{
+  flex:1;padding:11px 14px;border-radius:14px;
+  border:2px solid #e8e0d8;font-size:14px;font-weight:700;
+  font-family:var(--font);color:#2d2013;outline:none;background:#faf8f5;
+  transition:border-color .15s;
+}
+.edit-add-input:focus{border-color:#ff8c42;}
+.edit-add-btn{
+  padding:11px 18px;border-radius:14px;
+  background:linear-gradient(135deg,#ff8c42,#ff6b6b);color:white;
+  font-size:14px;font-weight:800;border:none;cursor:pointer;font-family:var(--font);
+}
+.edit-save-btn{
+  width:100%;padding:14px;border-radius:16px;
+  background:linear-gradient(135deg,#ff8c42,#ff6b6b);color:white;
+  font-size:16px;font-weight:800;border:none;cursor:pointer;
+  font-family:var(--font);margin-top:10px;
+  box-shadow:0 4px 14px rgba(255,107,107,.3);transition:transform .15s;
+}
+.edit-save-btn:active{transform:scale(.98);}
+
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes spinBob{from{transform:translateY(0) scale(1)}to{transform:translateY(-5px) scale(1.04)}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ===================== DATA =====================
+const TABS = [
+  { id:'breakfast', label:'早餐',  icon:'🍳' },
+  { id:'drink',     label:'飲料',  icon:'🧋' },
+  { id:'lunch',     label:'午餐',  icon:'🍱' },
+  { id:'dinner',    label:'晚餐',  icon:'🍽️' },
+  { id:'latenight', label:'消夜',  icon:'🌙' },
+  { id:'nightmkt',  label:'夜市',  icon:'🏮' },
+  { id:'dessert',   label:'甜點',  icon:'🍰' },
+  { id:'restaurant',label:'吃這家',icon:'🏠' },
+  { id:'budget',    label:'預算',  icon:'💰' },
+];
+
+const BUDGETS = [
+  { id:'luxury',  label:'奢華', icon:'💎', color:'#7c3aed', grad:'linear-gradient(135deg,#7c3aed,#a855f7)',
+    msg:'今天就是要享受！錢是賺來花的！', sub:'高級餐廳、燒肉、火鍋，全都可以！' },
+  { id:'semilux', label:'中奢', icon:'✨', color:'#db2777', grad:'linear-gradient(135deg,#db2777,#f472b6)',
+    msg:'好好犒賞自己，你值得的！', sub:'偶爾吃個不錯的，人生要對自己好一點' },
+  { id:'light',   label:'輕奢', icon:'🌟', color:'#ea580c', grad:'linear-gradient(135deg,#ea580c,#fb923c)',
+    msg:'小確幸就好，開心最重要！', sub:'一杯好喝的飲料，就能讓一天很美好' },
+  { id:'normal',  label:'正常', icon:'😊', color:'#16a34a', grad:'linear-gradient(135deg,#16a34a,#4ade80)',
+    msg:'日常吃飯，吃飽就是福！', sub:'隨便吃吃也不錯，重要的是心情好' },
+  { id:'save',    label:'節省', icon:'💪', color:'#0284c7', grad:'linear-gradient(135deg,#0284c7,#38bdf8)',
+    msg:'省省花，存錢買好東西！', sub:'便宜的食物也有它的魅力，省下來買別的' },
+];
+
+const DEFAULT_MENUS = {
+  breakfast:{ label:'今日ㄉ早餐', grad:'linear-gradient(135deg,#ffecd2,#fcb69f)', accent:'#e8662a',
+    items:['蛋餅','饅頭夾蛋','豆漿油條','三明治','燒餅','麥當勞早餐','御飯糰','稀飯','吐司加蛋','蔥抓餅'] },
+  drink:    { label:'今日ㄉ飲料', grad:'linear-gradient(135deg,#a8edea,#fed6e3)', accent:'#3b82f6',
+    items:['珍珠奶茶','鮮奶茶','多多綠','黑糖珍珠','芋頭鮮奶','椰果凍飲','烏龍茶','檸檬水','草莓奶昔','抹茶拿鐵'] },
+  lunch:    { label:'今日ㄉ午餐', grad:'linear-gradient(135deg,#d4fc79,#96e6a1)', accent:'#16a34a',
+    items:['便當','拉麵','義大利麵','炒飯','水餃','牛肉麵','雞排飯','排骨飯','鍋貼','滷肉飯'] },
+  dinner:   { label:'今日ㄉ晚餐', grad:'linear-gradient(135deg,#ff9a9e,#fecfef)', accent:'#e63946',
+    items:['火鍋','燒肉','日式料理','義式餐廳','熱炒','韓式料理','越南河粉','泰式料理','家常菜','烤肉'] },
+  latenight:{ label:'今日ㄉ消夜', grad:'linear-gradient(135deg,#c471f5,#fa71cd)', accent:'#9333ea',
+    items:['泡麵','鹽酥雞','滷味','炸物','宵夜拉麵','烤玉米','關東煮','燒烤','水煮魚','夜市小吃'] },
+  nightmkt: { label:'今日ㄉ夜市', grad:'linear-gradient(135deg,#f6d365,#fda085)', accent:'#ea580c',
+    items:['臭豆腐','大腸包小腸','炸雞排','烤香腸','地瓜球','車輪餅','章魚燒','蚵仔煎','豬血糕','滷味攤'] },
+  dessert:  { label:'今日ㄉ甜點', grad:'linear-gradient(135deg,#fbc2eb,#a6c1ee)', accent:'#ec4899',
+    items:['芋圓','仙草凍','豆花','剉冰','雪花冰','甜甜圈','泡芙','提拉米蘇','馬卡龍','草莓大福'] },
+};
+
+const RESTAURANT_META = { label:'今日吃這家', grad:'linear-gradient(135deg,#667eea,#764ba2)', accent:'#667eea' };
+const DEFAULT_RESTAURANTS = ['麥當勞','肯德基','MOS漢堡','吉野家','爭鮮迴轉壽司','鼎泰豐','一蘭拉麵','海底撈','王品牛排','瓦城泰料理','欣葉台菜','老四川麻辣鍋'];
+const BUDGET_META = { label:'今日預算', grad:'linear-gradient(135deg,#f093fb,#f5576c)', accent:'#f093fb' };
+
+// ===================== KIRBY =====================
+const CAT_IMAGES = {
+  breakfast:  ['uploads/早餐/1.png','uploads/早餐/2.png','uploads/早餐/3.png','uploads/早餐/4.png'],
+  drink:      ['uploads/飲料/1.png','uploads/飲料/2.png','uploads/飲料/3.png','uploads/飲料/4.png'],
+  lunch:      ['uploads/午餐/1.png','uploads/午餐/2.png','uploads/午餐/3.png','uploads/午餐/4.png'],
+  dinner:     ['uploads/晚餐/1.png','uploads/晚餐/2.png','uploads/晚餐/3.png','uploads/晚餐/4.png'],
+  dessert:    ['uploads/甜點/1.png','uploads/甜點/2.png','uploads/甜點/3.png','uploads/甜點/4.png'],
+  latenight:  ['uploads/抽籤/1.png','uploads/抽籤/2.png','uploads/抽籤/3.png','uploads/抽籤/4.png'],
+  nightmkt:   ['uploads/抽籤/1.png','uploads/抽籤/2.png','uploads/抽籤/3.png','uploads/抽籤/4.png'],
+  restaurant: ['uploads/抽籤/1.png','uploads/抽籤/2.png','uploads/抽籤/3.png','uploads/抽籤/4.png'],
+  budget:     ['uploads/抽籤/1.png','uploads/抽籤/2.png','uploads/抽籤/3.png','uploads/抽籤/4.png'],
+};
+
+function KirbyIdle({ catId, size }) {
+  const imgs = CAT_IMAGES[catId] || CAT_IMAGES.restaurant;
+  const s = size || Math.min(140, Math.round(window.innerWidth * 0.32));
+  return <img src={imgs[0]} width={s} height={s}
+    style={{ objectFit:'contain', display:'block',
+      filter:'drop-shadow(0 4px 12px rgba(0,0,0,.12))',
+      animation:'float 2.4s ease-in-out infinite' }}/>;
+}
+
+function KirbySpinner({ catId, spinning, size=150 }) {
+  const [frame, setFrame] = useState(0);
+  const ivRef = useRef(null);
+  const imgs = CAT_IMAGES[catId] || CAT_IMAGES.restaurant;
+  useEffect(() => {
+    clearInterval(ivRef.current);
+    if(spinning) ivRef.current = setInterval(() => setFrame(f=>(f+1)%4), 120);
+    else setFrame(0);
+    return () => clearInterval(ivRef.current);
+  }, [spinning]);
+  return <img src={imgs[frame]} width={size} height={size}
+    style={{ objectFit:'contain', display:'block',
+      filter:'drop-shadow(0 5px 14px rgba(0,0,0,.18))',
+      animation: spinning ? 'spinBob .25s ease-in-out infinite alternate' : 'float 2s ease-in-out infinite' }}/>;
+}
+
+// ===================== SPIN LOGIC =====================
+function useSpin(items, onDone) {
+  const timerRef = useRef(null);
+  const [current, setCurrent] = useState('');
+  const [running, setRunning] = useState(false);
+  const start = useCallback(() => {
+    setRunning(true);
+    let step = 0, total = 28 + Math.floor(Math.random()*8);
+    function tick() {
+      const pick = items[Math.floor(Math.random()*items.length)];
+      setCurrent(pick);
+      step++;
+      if(step >= total){ setRunning(false); onDone(pick); return; }
+      const delay = step < total*.55 ? 60 : step < total*.8 ? 130 : 240;
+      timerRef.current = setTimeout(tick, delay);
+    }
+    tick();
+  }, [items]);
+  useEffect(() => () => clearTimeout(timerRef.current), []);
+  return { current, running, start };
+}
+
+// ===================== MODALS =====================
+function SpinModal({ catId, label, items, accent, grad, onClose, onSave }) {
+  const [result, setResult] = useState(null);
+  const { current, running, start } = useSpin(items, setResult);
+  useEffect(() => { start(); }, []);
+  const displayText = result || current || '…';
+  return (
+    <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&onClose()}>
+      <div className="spin-modal">
+        <button className="close-btn" onClick={onClose}>✕</button>
+        <div className="spin-modal-top">
+          <div className="spin-modal-title">{label}</div>
+          <KirbySpinner catId={catId} spinning={running} size={150}/>
+          <div className="spin-result-box"
+            style={{ background: result ? grad.replace(/linear-gradient[^,]+,/,'linear-gradient(135deg,').replace(/\)$/,'22)') : '#faf8f5',
+                     boxShadow: result ? '0 4px 16px rgba(0,0,0,.08)' : 'none' }}>
+            <div className={`spin-item ${running?'spinning':result?'landed':''}`}
+              style={{ color: result ? accent : '#c0b0a0', fontSize: result&&result.length>5?22:28 }}>
+              {displayText}
+            </div>
+          </div>
+        </div>
+        <div className="spin-modal-btns">
+          <button className="spin-btn" onClick={start} disabled={running}>
+            {running ? '抽選中…' : '再抽一次'}
+          </button>
+          {!running && (
+            <button className="spin-btn spin-btn-confirm"
+              onClick={()=>{ if(result){onSave(result);onClose();} }}>
+              就這個！
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EditModal({ titleLabel, items: initItems, onClose, onSave }) {
+  const [items, setItems] = useState([...initItems]);
+  const [newItem, setNewItem] = useState('');
+  const del = i => setItems(p=>p.filter((_,j)=>j!==i));
+  const add = () => { if(!newItem.trim()) return; setItems(p=>[...p,newItem.trim()]); setNewItem(''); };
+  const edit = (i,v) => setItems(p=>p.map((x,j)=>j===i?v:x));
+  return (
+    <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&onClose()}>
+      <div className="edit-modal">
+        <div className="edit-modal-header">
+          <div className="edit-modal-title">✏️ {titleLabel}</div>
+          <button className="close-btn" style={{position:'static'}} onClick={onClose}>✕</button>
+        </div>
+        <div className="edit-list">
+          {items.map((item,i)=>(
+            <div className="edit-item" key={i}>
+              <input value={item} onChange={e=>edit(i,e.target.value)} maxLength={20}/>
+              <button className="edit-item-del" onClick={()=>del(i)}>✕</button>
+            </div>
+          ))}
+        </div>
+        <div className="edit-add-row">
+          <input className="edit-add-input" value={newItem} onChange={e=>setNewItem(e.target.value)}
+            placeholder="新增選項…" maxLength={20} onKeyDown={e=>e.key==='Enter'&&add()}/>
+          <button className="edit-add-btn" onClick={add}>新增</button>
+        </div>
+        <button className="edit-save-btn" onClick={()=>{onSave(items);onClose();}}>儲存</button>
+      </div>
+    </div>
+  );
+}
+
+// ===================== PAGES =====================
+function FoodPage({ catId, catData, result, active, onSpin, onEdit }) {
+  return (
+    <div className={`page ${active?'active':''}`}>
+      <div className="page-bg" style={{ background: catData.grad }}>
+        <div className="deco1"/><div className="deco2"/><div className="deco3"/>
+      </div>
+      <div className="page-content">
+        <div className="page-title">{catData.label}</div>
+        <div className="kirby-wrap">
+          <KirbyIdle catId={catId} size={150}/>
+        </div>
+        <div className="result-display">
+          {result
+            ? <div className="result-text">{result}</div>
+            : <div className="result-placeholder">點擊下方按鈕開始抽選！</div>
+          }
+        </div>
+        <button className="spin-big-btn" style={{ color: catData.accent }} onClick={onSpin}>
+          {result ? '🎲 再抽一次' : '✨ 幫我決定！'}
+        </button>
+        <button className="edit-small-btn" onClick={onEdit}>✏️ 編輯選項清單</button>
+      </div>
+    </div>
+  );
+}
+
+function RestaurantPage({ restaurants, result, active, onSpin, onEdit }) {
+  return (
+    <div className={`page ${active?'active':''}`}>
+      <div className="page-bg" style={{ background: RESTAURANT_META.grad }}>
+        <div className="deco1"/><div className="deco2"/><div className="deco3"/>
+      </div>
+      <div className="page-content">
+        <div className="page-title">{RESTAURANT_META.label}</div>
+        <div className="kirby-wrap">
+          <KirbyIdle catId="restaurant" size={150}/>
+        </div>
+        <div className="result-display">
+          {result
+            ? <div className="result-text">{result}</div>
+            : <div className="result-placeholder">今天去哪家吃？讓 Kirby 決定！</div>
+          }
+        </div>
+        <button className="spin-big-btn" style={{ color: RESTAURANT_META.accent }} onClick={onSpin}>
+          {result ? '🎲 換一間' : '✨ 幫我決定！'}
+        </button>
+        <button className="edit-small-btn" onClick={onEdit}>✏️ 編輯餐廳清單</button>
+      </div>
+    </div>
+  );
+}
+
+function BudgetPage({ budget, active, onSpin, onReset }) {
+  const [budgetSpinning, setBudgetSpinning] = useState(false);
+  const selBudget = budget ? BUDGETS.find(b=>b.id===budget) : null;
+  const grad = selBudget ? selBudget.grad : BUDGET_META.grad;
+
+  const handleSpin = () => {
+    setBudgetSpinning(true);
+    let step = 0, total = 22 + Math.floor(Math.random()*8);
+    function tick() {
+      onSpin(BUDGETS[Math.floor(Math.random()*BUDGETS.length)].id);
+      step++;
+      if(step >= total){ setBudgetSpinning(false); return; }
+      const delay = step < total*.6 ? 65 : step < total*.85 ? 140 : 270;
+      setTimeout(tick, delay);
+    }
+    tick();
+  };
+
+  return (
+    <div className={`page ${active?'active':''}`}>
+      <div className="page-bg" style={{ background: grad }}>
+        <div className="deco1"/><div className="deco2"/><div className="deco3"/>
+      </div>
+      <div className="page-content">
+        <div className="page-title">今日預算</div>
+        <div className="kirby-wrap">
+          <KirbyIdle catId="budget" size={150}/>
+        </div>
+        <div className="budget-msg-box">
+          {selBudget && !budgetSpinning
+            ? <>
+                <div className="budget-level">{selBudget.icon} {selBudget.label}</div>
+                <div className="budget-main-msg">{selBudget.msg}</div>
+                <div className="budget-sub-msg">{selBudget.sub}</div>
+              </>
+            : budgetSpinning
+              ? <div className="budget-level" style={{fontSize:22}}>抽選中…</div>
+              : <div className="result-placeholder" style={{color:'rgba(255,255,255,.65)',fontSize:15,fontWeight:700}}>
+                  今天的預算是多少？讓命運決定！
+                </div>
+          }
+        </div>
+        <button className="spin-big-btn"
+          style={{ color: selBudget ? selBudget.color : '#f093fb' }}
+          onClick={handleSpin} disabled={budgetSpinning}>
+          {budgetSpinning ? '抽選中…' : selBudget ? '🎲 再抽一次' : '✨ 幫我決定！'}
+        </button>
+        {selBudget && !budgetSpinning && (
+          <button className="edit-small-btn" onClick={onReset}>↺ 重設預算</button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ===================== APP =====================
+function App() {
+  const [tab, setTab] = useState(() => localStorage.getItem('fg-tab')||'breakfast');
+  const [sound, setSound] = useState(true);
+  const [menus, setMenus] = useState(() => {
+    try {
+      const s = localStorage.getItem('fg-menus');
+      if(!s) return DEFAULT_MENUS;
+      const p = JSON.parse(s);
+      return Object.fromEntries(Object.entries(DEFAULT_MENUS).map(([k,v])=>[k,{...v,...(p[k]||{}),grad:v.grad,accent:v.accent}]));
+    } catch { return DEFAULT_MENUS; }
+  });
+  const [restaurants, setRestaurants] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('fg-restaurants'))||DEFAULT_RESTAURANTS; }
+    catch { return DEFAULT_RESTAURANTS; }
+  });
+  const [results, setResults] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('fg-results'))||{}; }
+    catch { return {}; }
+  });
+  const [restResult, setRestResult] = useState(()=>localStorage.getItem('fg-restresult')||null);
+  const [budget, setBudget] = useState(()=>localStorage.getItem('fg-budget')||null);
+  const [spinModal, setSpinModal] = useState(null);
+  const [editModal, setEditModal] = useState(null);
+
+  useEffect(()=>{ localStorage.setItem('fg-tab',tab); },[tab]);
+  useEffect(()=>{ localStorage.setItem('fg-menus',JSON.stringify(menus)); },[menus]);
+  useEffect(()=>{ localStorage.setItem('fg-restaurants',JSON.stringify(restaurants)); },[restaurants]);
+  useEffect(()=>{ localStorage.setItem('fg-results',JSON.stringify(results)); },[results]);
+  useEffect(()=>{ restResult?localStorage.setItem('fg-restresult',restResult):localStorage.removeItem('fg-restresult'); },[restResult]);
+  useEffect(()=>{ budget?localStorage.setItem('fg-budget',budget):localStorage.removeItem('fg-budget'); },[budget]);
+
+  const saveMenu = (catId, items) => setMenus(p=>({...p,[catId]:{...p[catId],items}}));
+
+  return (
+    <div className="app">
+      {/* HEADER */}
+      <div className="header">
+        <div className="header-title">今日吃什麼？</div>
+        <div className="header-right">
+          <button className="sound-btn" onClick={()=>setSound(s=>!s)}>
+            {sound?'🔊':'🔇'}
+          </button>
+          <button className="reset-btn" onClick={()=>{setResults({});setRestResult(null);setBudget(null);}}>
+            🔄
+          </button>
+        </div>
+      </div>
+
+      {/* PAGES */}
+      <div className="page-area">
+        {Object.entries(menus).map(([catId,catData])=>(
+          <FoodPage key={catId} catId={catId} catData={catData}
+            result={results[catId]} active={tab===catId}
+            onSpin={()=>setSpinModal({type:'food',catId})}
+            onEdit={()=>setEditModal({type:'food',catId})}/>
+        ))}
+        <RestaurantPage restaurants={restaurants} result={restResult}
+          active={tab==='restaurant'}
+          onSpin={()=>setSpinModal({type:'restaurant'})}
+          onEdit={()=>setEditModal({type:'restaurant'})}/>
+        <BudgetPage budget={budget} active={tab==='budget'}
+          onSpin={id=>setBudget(id)}
+          onReset={()=>setBudget(null)}/>
+      </div>
+
+      {/* BOTTOM NAV */}
+      <div className="bottom-nav">
+        {TABS.map(t=>(
+          <div key={t.id} className={`nav-item ${tab===t.id?'active':''}`}
+            onClick={()=>setTab(t.id)}>
+            <div className="nav-icon">{t.icon}</div>
+            <div className="nav-label"
+              style={tab===t.id ? {
+                color: t.id==='restaurant'?'#667eea':
+                       t.id==='budget'?'#f093fb':
+                       (menus[t.id]||{}).accent||'#ff6b6b'
+              } : {}}>
+              {t.label}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* MODALS */}
+      {spinModal?.type==='food' && (
+        <SpinModal
+          catId={spinModal.catId}
+          label={menus[spinModal.catId].label}
+          items={menus[spinModal.catId].items}
+          accent={menus[spinModal.catId].accent}
+          grad={menus[spinModal.catId].grad}
+          onClose={()=>setSpinModal(null)}
+          onSave={r=>setResults(p=>({...p,[spinModal.catId]:r}))}/>
+      )}
+      {spinModal?.type==='restaurant' && (
+        <SpinModal
+          catId="restaurant"
+          label={RESTAURANT_META.label}
+          items={restaurants}
+          accent={RESTAURANT_META.accent}
+          grad={RESTAURANT_META.grad}
+          onClose={()=>setSpinModal(null)}
+          onSave={r=>setRestResult(r)}/>
+      )}
+      {editModal?.type==='food' && (
+        <EditModal
+          titleLabel={menus[editModal.catId].label}
+          items={menus[editModal.catId].items}
+          onClose={()=>setEditModal(null)}
+          onSave={items=>saveMenu(editModal.catId,items)}/>
+      )}
+      {editModal?.type==='restaurant' && (
+        <EditModal
+          titleLabel={RESTAURANT_META.label}
+          items={restaurants}
+          onClose={()=>setEditModal(null)}
+          onSave={items=>{setRestaurants(items);setRestResult(null);}}/>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
